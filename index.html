@@ -240,7 +240,7 @@ html,body{touch-action:manipulation}
  <div id="lineWarn">LINEのアプリ内ブラウザだとセーブが消えることがあります。SafariかChromeで開いてね</div>
  <div id="tYado"><img src="assets/mei_yado.webp" alt=""></div><div id="tYbub"></div>
 <div id="tUpd">🔄 更新を確認</div>
- <div id="tver">Ver.1.4</div>
+ <div id="tver">Ver.1.5</div>
 </div>
 
 <div id="hud">
@@ -370,7 +370,8 @@ html,body{touch-action:manipulation}
   <textarea id="sCode" placeholder="ここにセーブコードを貼り付け" style="width:560px;height:110px;margin-top:14px;border-radius:12px;border:2px solid #e6b84a;background:#140a1e;color:#fff;font-size:18px;padding:10px"></textarea>
   <button class="gbtn small" id="sLoad" style="width:420px">貼り付けたコードで復元</button>
  </div>
- <button class="gbtn small dim" id="sReset" style="margin-top:20px">データを消去</button>
+ <button class="gbtn small dim" id="sDelAcc" style="margin-top:20px">🗑 アカウントを削除</button>
+ <button class="gbtn small dim" id="sReset" style="margin-top:12px">データを消去</button>
 </div>
 
 <div id="guide"><img id="gdImg" src="assets/mei_yado.webp" alt=""><div id="gdBox"><div id="gdName">ヤドカリめいちゃん</div><div id="gdText"></div><div id="gdNext">▼ タップ</div></div></div>
@@ -2656,7 +2657,7 @@ function openDaily(){const D_=dailyEnsure();const L=$('#dyList');L.innerHTML='';
 $('#tDaily').onclick=()=>{auInit();sfx('ok');openDaily();};$('#dyBack').onclick=()=>{sfx('ok');toTitle();};
 function isStandalone(){try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
 function dailyPop(){const t=dToday();if(SV.dPop===t||mode!=='title')return;SV.dPop=t;save();const D_=dailyEnsure();codePop('📅 今日のデイリーミッション',[...D_.m.map(m=>`${DLV[m.lv][0]}：${m.n}　<b style="color:#ffd34d">${DRW[m.lv]}G</b>`),`3つぜんぶで ボーナス <b style="color:#ffd34d">${DBONUS}G</b>`],0,openDaily,'見に行く');}
-function titleTips(){if(!SV.pname){askName(()=>setTimeout(titleTips,400));return;}const q=[];if(SV.fevSeen&&!(SV.seen||{}).fever)q.push(['fever',0]);if(!isStandalone()&&(!SV.homeT||Date.now()-SV.homeT>3*86400000))q.push(['home',1]);
+function titleTips(){if(!SV.pname){askName(()=>setTimeout(titleTips,400));return;}try{const pm=sessionStorage.getItem('dhPulled');if(pm){sessionStorage.removeItem('dhPulled');toast('☁️ '+(pm==='1'?'データを読み込みました':pm));}}catch(e){}cloudSync();const q=[];if(SV.fevSeen&&!(SV.seen||{}).fever)q.push(['fever',0]);if(!isStandalone()&&(!SV.homeT||Date.now()-SV.homeT>3*86400000))q.push(['home',1]);
  const nx=()=>{const k=q.shift();if(!k){if(mode==='title')setTimeout(dailyPop,300);return;}if(mode!=='title')return;if(k[0]==='home'){SV.homeT=Date.now();save();}guide(k[0],k[1],nx);};nx();}
 const FB={key:'AIzaSyAOkjrG37jZ4GiPt7g1M7MNoF3PmmcVuzo',pid:'danmaku-hiroki'};
 const FS='https://firestore.googleapis.com/v1/projects/'+FB.pid+'/databases/(default)/documents/';
@@ -2668,18 +2669,28 @@ function fsVal(v){if(typeof v==='string')return{stringValue:v};if(typeof v==='bo
 function fsDe(v){if(!v)return null;if('stringValue'in v)return v.stringValue;if('integerValue'in v)return+v.integerValue;if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;if('mapValue'in v)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[k,fsDe(x)]));return null;}
 const DEVK='danmakuHiroki_dev';function devReal(){try{const b=localStorage.getItem(DEVK);return b?JSON.parse(b):null;}catch(e){return null;}}
 function isCheat(){try{const R=devReal();if(R)return !!R.allOpen||!!localStorage.getItem('danmakuHiroki_bak');return !!SV.allOpen||!!localStorage.getItem('danmakuHiroki_bak');}catch(e){return !!SV.allOpen;}}
-function myStats(){const ver=($('#tver').textContent.match(/[0-9.]+/)||[''])[0];const S=devReal()||SV;return{name:SV.pname||'',ver,t:Date.now(),cheat:isCheat(),prog:S.prog||0,clears:S.clears||0,gold:Object.keys(S.gold||{}).length,combo:S.bestCombo||0,rush:S.rushBest||0,urush:S.uRushBest||0,ura:S.uraClear?1:0,items:Object.keys(S.inv||{}).filter(k=>typeof ITM!=='undefined'&&ITM[k]).length,sc:S.stBest||{}};}
+const EDN='';const RKRESET=0;const FACEK='danmakuHiroki_face';
+function svPack(){try{const o=JSON.parse(JSON.stringify((typeof devReal==='function'&&devReal())||SV));delete o.fb;delete o.dev;let f=null;try{f=localStorage.getItem(FACEK);}catch(e){}if(f)o.__face=f;return JSON.stringify(o);}catch(e){return '';}}
+function sameEd(x){return (x.ed||'')===EDN;}
+function myStats(){const ver=($('#tver').textContent.match(/[0-9.]+/)||[''])[0];const S=devReal()||SV;return{sv:svPack(),sts:((typeof devReal==='function'&&devReal())||SV).ts||0,name:SV.pname||'',ver,t:Date.now(),cheat:isCheat(),prog:S.prog||0,clears:S.clears||0,gold:Object.keys(S.gold||{}).length,combo:S.bestCombo||0,rush:S.rushBest||0,urush:S.uRushBest||0,ura:S.uraClear?1:0,items:Object.keys(S.inv||{}).filter(k=>typeof ITM!=='undefined'&&ITM[k]).length,sc:S.stBest||{}};}
 let fbBusy=null,fbAgain=false;
 function fbPush(){if(!SV.pname)return;if(fbBusy){fbAgain=true;return;}fbBusy=(async()=>{try{const f=await fbTok();const d=myStats();const r=await fetch(FS+'players/'+f.uid,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+f.tok},body:JSON.stringify({fields:fsVal(d).mapValue.fields})});if(!r.ok)throw new Error('push '+r.status);SV.fbOK=Date.now();save();}catch(e){console.warn('fbPush',e);}})().finally(()=>{fbBusy=null;if(fbAgain){fbAgain=false;setTimeout(fbPush,500);}});}
-async function fbList(){const r=await fetch(FS+'players?pageSize=300');if(!r.ok)throw new Error('list '+r.status);const j=await r.json();return(j.documents||[]).map(d=>Object.assign({uid:d.name.split('/').pop()},fsDe({mapValue:{fields:d.fields}})));}
+async function fbGet(uid){const r=await fetch(FS+'players/'+uid);if(!r.ok)throw new Error('get '+r.status);const d=await r.json();return Object.assign({uid},fsDe({mapValue:{fields:d.fields}}));}
+function nmKey(n){return String(n||'').replace(/\s+/g,'').toLowerCase();}
+async function findSame(name){const me=SV.fb&&SV.fb.uid;const L=await fbList();return L.filter(x=>sameEd(x)&&x.uid!==me&&nmKey(x.name)===nmKey(name)).sort((a,b)=>(b.sts||b.t||0)-(a.sts||a.t||0));}
+async function pullSave(x,msg){const d=await fbGet(x.uid);if(!d||!d.sv)throw new Error('nosv');const o=JSON.parse(d.sv);const fb=SV.fb;const face=o.__face;delete o.__face;const ots=o.ts||0;SV=o;SV.fb=fb;SV.pname=d.name;fixSV();save();SV.ts=ots;try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(e){}try{if(face)localStorage.setItem(FACEK,face);}catch(e){}try{sessionStorage.setItem('dhPulled',msg||'1');}catch(e){}setTimeout(()=>location.reload(),300);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&SV.pname&&!DEMO)fbPush();});
+async function cloudSync(){if(!SV.pname||DEMO||cloudSync.done)return;cloudSync.done=1;try{{const R=(await fbListRaw()).filter(x=>sameEd(x)&&nmKey(x.name)===nmKey(SV.pname)).sort((a,b)=>(b.t||0)-(a.t||0));const z=R[0];if(z&&z.del&&(z.t||0)>(SV.ts||0)){wipeLocal();codePop('🗑 アカウントが削除されました',['「'+String(SV.pname).replace(/</g,'&lt;')+'」は、別の端末で削除されました','この端末のデータも消して、最初からになります'],1,()=>location.reload(),'OK');return;}}const L=await findSame(SV.pname);const x=L[0];if(x&&(x.sts||0)>(SV.ts||0)+5000){await pullSave(x,'別の端末の新しいデータを読み込みました');}}catch(e){console.warn('sync',e);}}
+async function fbList(){const L=await fbListRaw();const nk={};for(const x of L){const k=(x.ed||'')+'|'+nmKey(x.name);if(!nk[k]||(x.t||0)>(nk[k].t||0))nk[k]=x;}return L.filter(x=>!x.del&&(x.t||0)>=RKRESET&&!nk[(x.ed||'')+'|'+nmKey(x.name)].del);}
+async function fbListRaw(){const PFL=['name','rel','ed','ver','t','sts','del','cheat','prog','clears','gold','combo','rush','urush','ura','items','msg','hasFace','skn','eqw','eqb','zk'];const r=await fetch(FS+'players?pageSize=300&'+PFL.map(k=>'mask.fieldPaths='+k).join('&'));if(!r.ok)throw new Error('list '+r.status);const j=await r.json();return(j.documents||[]).map(d=>Object.assign({uid:d.name.split('/').pop()},fsDe({mapValue:{fields:d.fields}})));}
 function askName(cb){const B=$('#nameBox');$('#nbI').value=SV.pname||'';$('#nbE').textContent='';$('#nbT').innerHTML=SV.pname?'新しいニックネームを入れてね':'ランキングに出る<br>ニックネームを決めてね！';B.classList.add('on');
- $('#nbOK').onclick=()=>{const v=($('#nbI').value||'').replace(/\s+/g,' ').trim();const n=[...v].length;if(n<1||n>12){$('#nbE').textContent='1〜12文字で入れてね';sfx('hit');return;}SV.pname=v;save();B.classList.remove('on');sfx('ok');toast('👤 '+v+' で登録しました');fbPush();cb&&cb();};}
+ $('#nbOK').onclick=()=>{const v=($('#nbI').value||'').replace(/\s+/g,' ').trim();const n=[...v].length;if(n<1||n>12){$('#nbE').textContent='1〜12文字で入れてね';sfx('hit');return;}const fin=()=>{SV.pname=v;save();B.classList.remove('on');sfx('ok');toast('👤 '+v+' で登録しました');fbPush();cb&&cb();};if(nmKey(v)===nmKey(SV.pname)){fin();return;}$('#nbE').textContent='確認中…';findSame(v).then(L=>{$('#nbE').textContent='';const x=L[0];if(!x){fin();return;}const d=new Date(x.t||0);codePop('👤 同じ名前の人がいます',[`「${String(x.name).replace(/</g,'&lt;')}」はもう登録されています`,`進んだところ：${rkFmt('prog',x.prog||0)}　最後に遊んだ日：${d.getMonth()+1}月${d.getDate()}日`,'あなたが別の端末で遊んでいたなら、そのデータを引き継げます','⚠ 引き継ぐと、この端末のデータはそのデータに置きかわります','別の人なら「やめる」を押して、ちがう名前にしてね'],0,()=>{B.classList.remove('on');pullSave(x,'「'+x.name+'」のデータを引き継ぎました').catch(()=>{toast('引き継げませんでした。通信を確認してね');});},'同じ人（引き継ぐ）');}).catch(()=>{$('#nbE').textContent='';fin();});};}
 const RKT0=[['prog','進んだところ'],['clears','クリア回数'],['combo','最大コンボ'],['gold','アイテムなしクリア'],['items','アイテム収集数'],['rush','ボス連戦',()=>SV.rushClear||SV.allOpen],['urush','裏・ボス連戦',()=>SV.uRushClear||SV.allOpen]];let RKT=RKT0;let RKC='prog',RKD=null;
 function rkFmt(k,v){if(k==='prog'){const nd=STAGES.filter(q=>!q.demo);const st=nd[Math.max(0,Math.min(v,nd.length)-1)];if(!v)return'-';const mine=SV.allOpen?1e9:(SV.prog||0);if(st&&st.rush&&!(SV.allOpen||(st.urush?SV.uRushClear:SV.rushClear)))return'？？？';return st&&st.id?st.id+' まで':v;}if(k==='urush'||k==='rush')return v+'体';if(k==='gold')return v+'ステージ';if(k==='items')return v+'種';if(k==='combo')return fmt(v);return v;}
 function renderRank(){RKT=RKT0.filter(x=>!x[2]||x[2]());if(!RKT.some(x=>x[0]===RKC))RKC='prog';const L=$('#rkList');$('#rkTabs').innerHTML=RKT.map(([k,n])=>`<div class="${k===RKC?'on':''}" data-k="${k}">${n}</div>`).join('');$('#rkTabs').querySelectorAll('div').forEach(d=>d.onclick=()=>{RKC=d.dataset.k;sfx('ok');renderRank();});
  $('#rkMe').innerHTML=`あなた：${(SV.pname||'').replace(/</g,'&lt;')}　<u id="rkNm">名前を変える</u>`;$('#rkNm').onclick=()=>askName(()=>openRank());
  if(!RKD){L.innerHTML='<div class="rkn">読み込み中…</div>';return;}if(RKD==='err'){L.innerHTML='<div class="rkn">ランキングを読み込めませんでした<br>通信を確認して、もう一度開いてね</div>';return;}
- const me=SV.fb&&SV.fb.uid;let src=RKD;if(me&&SV.pname){const mine=Object.assign({},myStats(),{uid:me});src=RKD.filter(x=>x.uid!==me).concat([mine]);}const rows=src.filter(x=>x.name).sort((a,b)=>(a.cheat-b.cheat)||((b[RKC]||0)-(a[RKC]||0))||((b.prog||0)-(a.prog||0)));let no=0;
+ const me=SV.fb&&SV.fb.uid;let src=RKD;if(me&&SV.pname){const mine=Object.assign({},myStats(),{uid:me});src=RKD.filter(x=>x.uid!==me).concat([mine]);}const _bn={};for(const x of src){if(!x.name)continue;const k=nmKey(x.name);if(x.uid===me||!_bn[k]||(_bn[k].uid!==me&&(x.t||0)>(_bn[k].t||0)))_bn[k]=x;}src=Object.values(_bn);const rows=src.filter(x=>x.name).sort((a,b)=>(a.cheat-b.cheat)||((b[RKC]||0)-(a[RKC]||0))||((b.prog||0)-(a.prog||0)));let no=0;
  L.innerHTML=rows.length?rows.map(x=>{if(!x.cheat)no++;return`<div class="rkr${x.uid===me?' me':''}${x.cheat?' ch':''}"><span class="no">${x.cheat?'－':no}</span><span class="nm">${String(x.name).replace(/</g,'&lt;')}${x.cheat?'<span class="chb">裏コード使用</span>':''}</span><span class="v">${rkFmt(RKC,x[RKC]||0)}</span></div>`;}).join(''):'<div class="rkn">まだだれもいません</div>';}
 function openRank(){RKD=null;show('rank');renderRank();fbPush();fbList().then(d=>{RKD=(d||[]).filter(x=>x.ed!=='family');}).catch(e=>{console.warn(e);RKD='err';}).then(()=>{if(mode==='rank'||document.querySelector('#rank.on'))renderRank();});}
 $('#tRank').onclick=()=>{auInit();sfx('ok');if(!SV.pname)askName(openRank);else openRank();};$('#rkBack').onclick=()=>{sfx('ok');toTitle();};
@@ -2891,6 +2902,10 @@ $('#cpOK').onclick=e=>{e.stopPropagation();sfx('ok');$('#codePop').classList.rem
 $('#mDemo').onclick=()=>{auInit();sfx('ok');rukaFX(()=>codePop('🐾 レアキャラお試しプレイ',['動物マスター ルカで、お試しステージを何回でも遊べるよ','⚠ これはデモプレイです。ストーリーでは使えません','※ 手に入れたコインや図鑑は記録されません','ルカ本人は「めっちガチャ」で 0.025% の確率で手に入るよ'],0,demoStart,'あそんでみる'));};
 $('#sCopy').onclick=async()=>{const c=saveCode();try{await navigator.clipboard.writeText(c);toast('セーブコードをコピーしました');}catch(e){$('#sCode').value=c;$('#sCode').select();toast('下の欄のコードを長押しでコピーしてね');}};
 $('#sLoad').onclick=()=>{const v=$('#sCode').value;if(!v.trim()){toast('コードを貼り付けてね');return;}if(loadCode(v)){toast('セーブを復元しました');$('#sCode').value='';openSet();}else toast('コードが正しくないみたい');};
+function wipeLocal(){try{for(const k of Object.keys(localStorage))if(k.indexOf(SKEY.replace(/_v1$/,''))===0)localStorage.removeItem(k);}catch(e){}}
+async function delAccount(){const nm=SV.pname;try{if(nm){const f=await fbTok();const r=await fetch(FS+'players/'+f.uid,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+f.tok},body:JSON.stringify({fields:fsVal({name:nm,ed:EDN,del:true,t:Date.now()}).mapValue.fields})});if(!r.ok)throw new Error('del '+r.status);}}catch(e){console.warn(e);codePop('🗑 削除できませんでした',['通信を確認して、もう一度ためしてね'],1);return;}
+ wipeLocal();codePop('🗑 アカウントを削除しました',['ランキングからも消えました','最初からになります'],0,()=>location.reload(),'OK');$('#cpNo').style.display='none';}
+$('#sDelAcc').onclick=()=>{if(!SV.pname){codePop('🗑 アカウントを削除',['まだ名前を登録していません'],1);return;}codePop('🗑 アカウントを削除',['「'+String(SV.pname).replace(/</g,'&lt;')+'」をランキングから消して、データ（コイン・アイテム・進み具合）もすべて消します','同じ名前で使っている別の端末からも消えます','⚠ 元に戻せません'],1,()=>setTimeout(()=>codePop('⚠ 本当に削除しますか？',['もう一度確認します。消したデータは戻せません'],1,delAccount,'削除する'),60),'削除する');};
 $('#sReset').onclick=()=>{const b=$('#sReset');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='本当に消す？もう一度タップ';return;}b.dataset.c='';localStorage.removeItem(SKEY);SV={coins:300,zukan:{},easy:false,sound:true,best:0,bestCombo:0,clears:0,inv:{w_club:1,b_fire:1},eq:{w:'w_club',b:'b_fire',x1:null,x2:null},pity:0,skins:{mei:1},skin:'mei'};save();toast('データを消去しました');openSet();};
 // touch drag control
 let drag=null;
